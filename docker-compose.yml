@@ -1,0 +1,108 @@
+# IoT Weather Network: server stack for the Raspberry Pi (also runs on a Mac).
+# Start it with ./run.sh (see README.md) rather than calling docker compose directly.
+
+services:
+  # MQTT broker on the Pi: the ESP32 publishes here over the local Wi-Fi
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7.10
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USER}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: weather
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - influx-data:/var/lib/influxdb2
+      - influx-config:/etc/influxdb2
+
+  grafana:
+    image: grafana/grafana-oss:11.2.2
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/weather.json
+      GF_USERS_DEFAULT_THEME: dark
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: ${INFLUX_ORG}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+  hub:
+    build: ./hub
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+      - mosquitto
+    environment:
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: ${INFLUX_ORG}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-weather}
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_TLS: "false"
+      MQTT_USER: hub
+      MQTT_PASS: ${MQTT_HUB_PASS}
+      MQTT_TOPIC: ${MQTT_TOPIC:-weather/+/data}
+      SITE_NAME: ${SITE_NAME:-Unassigned}
+      EAD_STATION: ${EAD_STATION:-EAD_KhalifaCity}
+      METAR_STATION: ${METAR_STATION:-OMAA}
+      NODE_ALTITUDE_M: ${NODE_ALTITUDE_M:-10}
+      SAMPLE_INTERVAL_S: ${SAMPLE_INTERVAL_S:-10}
+      REFERENCE_INTERVAL_S: ${REFERENCE_INTERVAL_S:-900}
+      EAD_TIME_OFFSET_S: ${EAD_TIME_OFFSET_S:-14400}
+      CAL_TEMP_C_SLOPE: ${CAL_TEMP_C_SLOPE:-}
+      CAL_TEMP_C_OFFSET: ${CAL_TEMP_C_OFFSET:-}
+      CAL_RH_PCT_SLOPE: ${CAL_RH_PCT_SLOPE:-}
+      CAL_RH_PCT_OFFSET: ${CAL_RH_PCT_OFFSET:-}
+      CAL_PRESSURE_HPA_SLOPE: ${CAL_PRESSURE_HPA_SLOPE:-}
+      CAL_PRESSURE_HPA_OFFSET: ${CAL_PRESSURE_HPA_OFFSET:-}
+      CAL_DUST_UGM3_SLOPE: ${CAL_DUST_UGM3_SLOPE:-}
+      CAL_DUST_UGM3_OFFSET: ${CAL_DUST_UGM3_OFFSET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./backups:/backups
+
+  # ---- Test mode only (./run.sh test): a simulated ESP32 -----------------
+  simulator:
+    build: ./hub
+    profiles: ["test"]
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    command: ["python", "simulate_node.py"]
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_TLS: "false"
+      MQTT_USER: node1
+      MQTT_PASS: ${MQTT_NODE_PASS}
+      SAMPLE_INTERVAL_S: ${SAMPLE_INTERVAL_S:-10}
+
+volumes:
+  mosquitto-data:
+  influx-data:
+  influx-config:
+  grafana-data:

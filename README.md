@@ -3,6 +3,8 @@
 Capstone project (IDS494, Capstone Project II), Zayed University, Fall 2026
 **Student:** Saif Abdulla Alhammadi · **Supervisor:** Dr. Kaustuv Ganguli
 
+📄 **[Read the full final report (PDF)](report/IDS494_Final_Report_Saif_Alhammadi_202220746.pdf)**
+
 A low-cost IoT weather node and edge hub, tested at four sites in Abu Dhabi and checked against official stations: METAR reports from Zayed International Airport (OMAA) and Al Bateen Executive Airport (OMAD), and the Environment Agency – Abu Dhabi (EAD) air-quality network.
 
 ## Key results
@@ -39,6 +41,7 @@ Raspberry Pi 4 edge hub (Docker)
 | `grafana/` | Dashboard and provisioning |
 | `mosquitto/` | Broker configuration |
 | `tests/` | Automated tests for the hub (pytest) |
+| `report/` | Final capstone report (PDF) |
 | `analysis/` | Scripts that produce the report's figures and tables |
 | `docker-compose.yml`, `run.sh`, `pi-setup.sh` | Deployment on the Raspberry Pi |
 | `.env.example` | Settings template (no real credentials) |

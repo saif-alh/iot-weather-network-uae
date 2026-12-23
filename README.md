@@ -3,7 +3,7 @@
 Capstone project (IDS494, Capstone Project II), Zayed University, Fall 2026
 **Student:** Saif Abdulla Alhammadi · **Supervisor:** Dr. Kaustuv Ganguli
 
-📄 **[Read the full final report (PDF)](report/IDS494_Final_Report_Saif_Alhammadi_202220746.pdf)**
+📄 **[Read the full final report (PDF)](report/IDS494_Final_Report_Saif_Alhammadi.pdf)**
 
 A low-cost IoT weather node and edge hub, tested at four sites in Abu Dhabi and checked against official stations: METAR reports from Zayed International Airport (OMAA) and Al Bateen Executive Airport (OMAD), and the Environment Agency – Abu Dhabi (EAD) air-quality network.
 
